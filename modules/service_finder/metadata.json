@@ -1,16 +1,16 @@
 {
-    "homepage": "https://github.com/fastverk/platform/tree/main/service-finder",
-    "maintainers": [
-        {
-            "name": "Matt Marshall",
-            "github": "mattmarshall"
-        }
-    ],
-    "repository": [
-        "github:fastverk/platform"
-    ],
-    "versions": [
-        "0.0.1"
-    ],
-    "yanked_versions": {}
+  "homepage": "https://github.com/fastverk/platform/tree/main/service-finder",
+  "maintainers": [
+    {
+      "name": "Matt Marshall",
+      "github": "mattmarshall"
+    }
+  ],
+  "repository": [
+    "github:fastverk/platform"
+  ],
+  "versions": [
+    "0.0.1"
+  ],
+  "yanked_versions": {}
 }
