@@ -1,0 +1,87 @@
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -16,7 +16,7 @@
+ bazel_dep(name = "bazel_skylib", version = "1.8.2")
+ bazel_dep(name = "rules_rust", version = "0.70.0")
+ bazel_dep(name = "protobuf", version = "33.4")
+-bazel_dep(name = "forge", version = "0.0.6")
++bazel_dep(name = "forge", version = "0.0.7")
+ 
+ rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+ rust.toolchain(
+@@ -25,7 +25,7 @@
+ )
+ use_repo(rust, "rust_toolchains")
+ 
+-register_toolchains("@rust_toolchains//:all")
++register_toolchains("@rust_toolchains//:all", dev_dependency = True)
+ 
+ # Third-party crates only (forge is a module dep, above). Hand-listed via
+ # from_specs so the crate_universe is independent of the Cargo.toml's
+@@ -123,8 +123,8 @@
+     package = "futures",
+     version = "0.3",
+ )
+-crate.from_specs(name = "crates")
+-use_repo(crate, "crates")
++crate.from_specs(name = "wave_crates")
++use_repo(crate, crates = "wave_crates")
+ 
+ # ─── Hermetic C/C++ toolchain (zig) ────────────────────────────────
+ # The Rust CLI (//wave:wave) links C (reqwest/rustls, ring, …) and its store
+@@ -147,12 +147,14 @@
+ zig_toolchains = use_extension(
+     "@hermetic_cc_toolchain//toolchain:ext.bzl",
+     "toolchains",
++    dev_dependency = True,
+ )
+ use_repo(zig_toolchains, "zig_sdk")
+ 
+ register_toolchains(
+     "@zig_sdk//toolchain:linux_amd64_gnu.2.28",
+     "@zig_sdk//toolchain:linux_arm64_gnu.2.28",
++    dev_dependency = True,
+ )
+ 
+ # ─── Go operator (rules_go + gazelle) ──────────────────────────────
+@@ -193,7 +195,7 @@
+ 
+ oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
+ oci.pull(
+-    name = "distroless_cc",
++    name = "wave_distroless_cc",
+     digest = "sha256:6714977f9f02632c31377650c15d89a7efaebf43bab0f37c712c30fc01edb973",
+     image = "gcr.io/distroless/cc-debian12",
+     platforms = [
+@@ -203,9 +205,9 @@
+ )
+ use_repo(
+     oci,
+-    "distroless_cc",
+-    "distroless_cc_linux_amd64",
+-    "distroless_cc_linux_arm64_v8",
++    distroless_cc = "wave_distroless_cc",
++    distroless_cc_linux_amd64 = "wave_distroless_cc_linux_amd64",
++    distroless_cc_linux_arm64_v8 = "wave_distroless_cc_linux_arm64_v8",
+ )
+ 
+ # The operator is a single PURE-static Go binary, so it needs no libc — static
+@@ -213,15 +215,15 @@
+ # operator pins. amd64 only (EKS): the image rule therefore needs a linux/amd64
+ # platform regardless of host — see `--config=operator-image` in .bazelrc.
+ oci.pull(
+-    name = "distroless_static",
++    name = "wave_distroless_static",
+     digest = "sha256:d093aa3e30dbadd3efe1310db061a14da60299baff8450a17fe0ccc514a16639",  # tag: nonroot
+     image = "gcr.io/distroless/static-debian12",
+     platforms = ["linux/amd64"],
+ )
+ use_repo(
+     oci,
+-    "distroless_static",
+-    "distroless_static_linux_amd64",
++    distroless_static = "wave_distroless_static",
++    distroless_static_linux_amd64 = "wave_distroless_static_linux_amd64",
+ )
+ 
+ # Dev-only.

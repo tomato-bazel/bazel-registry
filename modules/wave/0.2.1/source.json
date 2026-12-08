@@ -1,5 +1,9 @@
 {
   "integrity": "sha256-SXr9IGTe6UkrWOszTCc4jXSLCklO/926NDNg+Af8AIk=",
+  "patch_strip": 1,
+  "patches": {
+    "distribution-module.patch": "sha256-m1bWGbRKdJLsuzChd/G3U1R4Lm8JdVNarEkxL0bSBDw="
+  },
   "strip_prefix": "platform-7fa240aa599ea138dbe79708260655aaaa6e4f45/wave",
   "url": "https://github.com/fastverk/platform/archive/7fa240aa599ea138dbe79708260655aaaa6e4f45.tar.gz"
 }
