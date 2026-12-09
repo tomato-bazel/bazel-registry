@@ -1,5 +1,5 @@
 {
-  "homepage": "https://github.com/fastverk/forge",
+  "homepage": "https://github.com/fastverk/platform/tree/main/forge",
   "maintainers": [
     {
       "name": "Matt Marshall",
@@ -7,6 +7,7 @@
     }
   ],
   "repository": [
+    "github:fastverk/platform",
     "github:fastverk/forge"
   ],
   "versions": [
@@ -15,7 +16,8 @@
     "0.0.3",
     "0.0.4",
     "0.0.5",
-    "0.0.6"
+    "0.0.6",
+    "0.0.7"
   ],
   "yanked_versions": {}
 }
