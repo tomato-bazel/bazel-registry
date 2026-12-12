@@ -1,0 +1,5 @@
+{
+  "integrity": "sha256-iGFU2jv04VXzUSH+1oNygmcHt7fBeASOdLmPhMJufKM=",
+  "strip_prefix": "rules_meson-0.0.2",
+  "url": "https://github.com/tomato-bazel/rules_meson/archive/refs/tags/v0.0.2.tar.gz"
+}
