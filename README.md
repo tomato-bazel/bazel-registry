@@ -17,8 +17,8 @@ rules in tools/readme/categorization_rules.json.
 | Module | Latest | Repository |
 |---|---|---|
 | [`rules_agentic_ide`](https://github.com/tomato-bazel/rules_agentic_ide) | 0.0.4 | `tomato-bazel/rules_agentic_ide` |
-| [`rules_lang`](https://github.com/tomato-bazel/rules_lang) | 0.5.2 | `tomato-bazel/rules_lang` |
-| [`rules_lean`](https://github.com/tomato-bazel/rules_lean) | 0.7.2 | `tomato-bazel/rules_lean` |
+| [`rules_lang`](https://github.com/tomato-bazel/rules_lang) | 0.6.0 | `tomato-bazel/rules_lang` |
+| [`rules_lean`](https://github.com/tomato-bazel/rules_lean) | 0.7.3 | `tomato-bazel/rules_lean` |
 | [`rules_spec`](https://github.com/fastverk/rules_spec) | 0.5.1 | `fastverk/rules_spec` |
 
 ### UI and Rendering
@@ -67,7 +67,7 @@ rules in tools/readme/categorization_rules.json.
 | [`rules_chrome`](https://github.com/tomato-bazel/rules_chrome) | 0.1.1 | `tomato-bazel/rules_chrome` |
 | [`rules_lora`](https://github.com/tomato-bazel/rules_lora) | 0.1.6 | `tomato-bazel/rules_lora` |
 | [`rules_mdbook`](https://github.com/tomato-bazel/rules_mdbook) | 0.3.1 | `tomato-bazel/rules_mdbook` |
-| [`rules_meson`](https://github.com/tomato-bazel/rules_meson) | 0.0.1 | `tomato-bazel/rules_meson` |
+| [`rules_meson`](https://github.com/tomato-bazel/rules_meson) | 0.0.2 | `tomato-bazel/rules_meson` |
 | [`rules_ssh_tui`](https://github.com/tomato-bazel/rules_ssh_tui) | 0.0.5 | `tomato-bazel/rules_ssh_tui` |
 | [`rules_uv`](https://github.com/tomato-bazel/rules_uv) | 0.7.4 | `tomato-bazel/rules_uv` |
 
@@ -82,7 +82,8 @@ rules in tools/readme/categorization_rules.json.
 | [`crova`](https://github.com/tomato-bazel/crova) | 0.0.5 | `tomato-bazel/crova` |
 | [`decomposer`](https://github.com/fastverk/decomposer) | 0.0.1 | `fastverk/decomposer` |
 | [`fastverk-app`](https://github.com/fastverk/fastverk-app) | 0.0.2 | `fastverk/fastverk-app` |
-| [`forge`](https://github.com/fastverk/forge) | 0.0.6 | `fastverk/forge` |
+| [`fastverk_contracts`](https://github.com/fastverk/contracts) | 0.0.1 | `fastverk/contracts` |
+| [`forge`](https://github.com/fastverk/platform) | 0.0.7 | `fastverk/platform` |
 | [`fvkit`](https://github.com/fastverk/fvkit) | 0.0.9 | `fastverk/fvkit` |
 | [`gate`](https://github.com/tomato-bazel/gate) | 0.0.1 | `tomato-bazel/gate` |
 | [`meridian`](https://github.com/meridian-ux/meridian) | 0.25.1 | `meridian-ux/meridian` |
@@ -119,13 +120,14 @@ rules in tools/readme/categorization_rules.json.
 | [`rules_tomato`](https://github.com/tomato-bazel/rules_tomato) | 0.1.2 | `tomato-bazel/rules_tomato` |
 | [`rules_vscode`](https://github.com/tomato-bazel/rules_vscode) | 0.0.2 | `tomato-bazel/rules_vscode` |
 | [`rules_xsd`](https://github.com/tomato-bazel/rules_xsd) | 0.0.1 | `tomato-bazel/rules_xsd` |
+| [`service_finder`](https://github.com/fastverk/platform) | 0.0.1 | `fastverk/platform` |
 | [`spec`](https://github.com/fastverk/spec) | 0.9.0 | `fastverk/spec` |
 | [`sqlast`](https://github.com/leangres/sqlast) | 0.1.0 | `leangres/sqlast` |
 | [`tomato_brand`](https://github.com/tomato-bazel/brand) | 0.0.1 | `tomato-bazel/brand` |
-| [`tracker`](https://github.com/fastverk/tracker) | 0.0.4 | `fastverk/tracker` |
+| [`tracker`](https://github.com/fastverk/platform) | 0.0.5 | `fastverk/platform` |
 | [`vpn`](https://github.com/fastverk/vpn) | 0.0.1 | `fastverk/vpn` |
 | [`walk_api`](https://github.com/fastverk/jortz) | 0.1.0 | `fastverk/jortz` |
-| [`wave`](https://github.com/fastverk/wave) | 0.0.1 | `fastverk/wave` |
+| [`wave`](https://github.com/fastverk/platform) | 0.2.1 | `fastverk/platform` |
 
 <!-- /BOTNOC:MODULES_TABLE -->
 
