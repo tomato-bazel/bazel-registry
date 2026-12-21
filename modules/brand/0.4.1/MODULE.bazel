@@ -1,0 +1,84 @@
+# brand — the fastverk visual identity: fastverk CONTENT (the parametric mark
+# geometry, palette, fonts, wordmark text, skin textproto, doc copy) consuming
+# the reusable brand pipeline from @brando. brando holds the machinery; this repo
+# holds only what is fastverk.
+#
+# Hermetic: the mark generator runs in-build as a py_binary (rules_python + a pip
+# lock pulling shapely/svgwrite/pillow wheels) importing @brando//marklib, so
+# `bazel build //...` regenerates every SVG, raster, icon, and the brandbook from
+# one source.
+module(
+    name = "brand",
+    version = "0.4.1",
+)
+
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "bazel_skylib", version = "1.8.2")
+bazel_dep(name = "rules_python", version = "1.7.0")
+bazel_dep(name = "rules_tectonic", version = "0.2.0")
+
+# brando — the reusable brand pipeline (marklib, brand_doc/brand_skin/brand_icons/
+# brand_wordmark/brand_office/brand_mdbook_theme + the templated LaTeX class).
+# Resolved from the fastverk registry (mattmarshall/brando).
+bazel_dep(name = "brando", version = "0.5.0")
+
+# meridian — brand depends on it ONLY for the theme SCHEMA
+# (@meridian//proto:theme.proto): //skins compiles fastverk.textpb against it via
+# brando's brand_skin (protoc --encode). protobuf provides protoc for the encode.
+bazel_dep(name = "meridian", version = "0.2.3")
+bazel_dep(name = "protobuf", version = "33.4")
+
+# Hermetic CC toolchain via zig cc. //skins compiles protobuf descriptors, so
+# protoc and its upb/abseil deps are built FROM SOURCE for the exec platform.
+# On the RBE worker there is no auto-detected host C++ toolchain, so resolution
+# fails outright rather than degrading:
+#
+#   While resolving toolchains for target @@rules_cc+//cc/compiler:compiler
+#   errors encountered resolving select() keys for @@protobuf+//:protoc
+#
+# Mirrors plugin-forge, which is green on the rail. The paired .bazelrc linkopts
+# and sandbox mount are added alongside — both halves are required; the rc alone
+# describes a toolchain nothing registers.
+#
+# dev_dependency throughout: hermetic_cc_toolchain's extension only generates
+# @zig_sdk for the ROOT module, so a non-dev use_repo here makes this module
+# unusable as a dependency ("extension ... does not generate repository
+# zig_sdk"). A consumer that builds //mdbook:theme or //skins registers its own
+# C++ toolchain in its own MODULE.bazel (README, "Using brand from another
+# module").
+bazel_dep(name = "hermetic_cc_toolchain", version = "4.1.0", dev_dependency = True)
+
+zig_toolchains = use_extension(
+    "@hermetic_cc_toolchain//toolchain:ext.bzl",
+    "toolchains",
+    dev_dependency = True,
+)
+use_repo(zig_toolchains, "zig_sdk")
+
+register_toolchains(
+    "@zig_sdk//toolchain:linux_amd64_gnu.2.28",
+    "@zig_sdk//toolchain:linux_arm64_gnu.2.28",
+    dev_dependency = True,
+)
+
+# ─── tectonic (the brandbook PDF) ───────────────────────────────────
+tectonic = use_extension("@rules_tectonic//tectonic:extensions.bzl", "tectonic")
+use_repo(tectonic, "tectonic")
+
+register_toolchains("@tectonic//:tectonic_toolchain_def")
+
+# ─── hermetic Python (the mark generator) ───────────────────────────
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(
+    is_default = True,
+    python_version = "3.12",
+)
+use_repo(python, "python_3_12")
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "brand_pip",
+    python_version = "3.12",
+    requirements_lock = "//:requirements.txt",
+)
+use_repo(pip, "brand_pip")
