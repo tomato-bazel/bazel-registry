@@ -76,7 +76,7 @@ rules in tools/readme/categorization_rules.json.
 | Module | Latest | Repository |
 |---|---|---|
 | [`botnoc`](https://github.com/fastverk/botnoc) | 0.1.0 | `fastverk/botnoc` |
-| [`brand`](https://github.com/fastverk/brand) | 0.3.1 | `fastverk/brand` |
+| [`brand`](https://github.com/fastverk/brand) | 0.4.0 | `fastverk/brand` |
 | [`brando`](https://github.com/mattmarshall/brando) | 0.5.0 | `mattmarshall/brando` |
 | [`buildbarn`](https://github.com/fastverk/buildbarn) | 0.0.2 | `fastverk/buildbarn` |
 | [`crova`](https://github.com/tomato-bazel/crova) | 0.0.5 | `tomato-bazel/crova` |
