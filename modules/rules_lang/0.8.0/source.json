@@ -1,0 +1,5 @@
+{
+  "integrity": "sha256-++ha6NZj0ufrMwrXkjTPMDDfGj+7lFRuRuMx+7PIy8w=",
+  "strip_prefix": "rules_lang-0.8.0",
+  "url": "https://github.com/tomato-bazel/rules_lang/archive/refs/tags/v0.8.0.tar.gz"
+}
