@@ -1,0 +1,5 @@
+{
+  "integrity": "sha256-AbBiOCWpf21v2VWR8yLCJra+2H6yNAfQNWfvJVV5aRA=",
+  "strip_prefix": "rules_lean-0.7.5",
+  "url": "https://github.com/tomato-bazel/rules_lean/archive/refs/tags/v0.7.5.tar.gz"
+}
