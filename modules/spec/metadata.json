@@ -1,5 +1,5 @@
 {
-  "homepage": "https://github.com/fastverk/spec",
+  "homepage": "https://github.com/mattmarshall/spec",
   "maintainers": [
     {
       "name": "Matt Marshall",
@@ -7,6 +7,7 @@
     }
   ],
   "repository": [
+    "github:mattmarshall/spec",
     "github:fastverk/spec"
   ],
   "versions": [
