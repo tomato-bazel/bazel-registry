@@ -1,0 +1,151 @@
+diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
+index e4717e8..fe2f055 100644
+--- a/rust/private/rustc.bzl
++++ b/rust/private/rustc.bzl
+@@ -2502,7 +2502,7 @@ def rustc_compile_action(
+                 mnemonic = "RustcMetadata",
+                 progress_message = "Compiling Rust metadata {} %{{label}} (RustcMetadata)".format(crate_info.type),
+                 toolchain = "@rules_rust//rust:toolchain_type",
+-                execution_requirements = _execution_requirements(args_metadata),
++                execution_requirements = _metadata_execution_requirements(args_metadata, full_rmeta),
+             )
+     elif hasattr(ctx.executable, "_bootstrap_process_wrapper"):
+         # Run without process_wrapper
+@@ -2805,6 +2805,25 @@ def _execution_requirements(args):
+         requirements["supports-path-mapping"] = ""
+     return requirements or None
+ 
++def _metadata_execution_requirements(args, full_rmeta):
++    """The execution requirements of a `RustcMetadata` action.
++
++    The `Rustc` action writes the same metadata, long before it ends. An executor
++    that knows `early-output-of` can take the file from there and leave this
++    action out (see `EARLY_OUTPUT_DIR` in the process wrapper). Others ignore it.
++
++    Args:
++        args (struct): The arguments from `construct_arguments`.
++        full_rmeta (File, optional): The metadata that the `Rustc` action writes.
++
++    Returns:
++        dict: The requirements, or `None` when there are none.
++    """
++    requirements = dict(_execution_requirements(args) or {})
++    if full_rmeta:
++        requirements["early-output-of"] = full_rmeta.path
++    return requirements or None
++
+ def _runs_rustc_directly(ctx):
+     """Whether `Rustc` actions of the current target run `rustc` with no wrapper at all.
+ 
+diff --git a/util/process_wrapper/main.rs b/util/process_wrapper/main.rs
+index 330f9c2..75d59e2 100644
+--- a/util/process_wrapper/main.rs
++++ b/util/process_wrapper/main.rs
+@@ -24,6 +24,7 @@ use std::collections::HashMap;
+ use std::fmt;
+ use std::fs::{copy, OpenOptions};
+ use std::io;
++use std::path::Path;
+ use std::process::{exit, Command, ExitStatus, Stdio};
+ 
+ #[cfg(not(bootstrap))]
+@@ -94,6 +95,23 @@ fn json_warning(line: &str) -> JsonValue {
+     ]))
+ }
+ 
++/// Set by an executor that lets other actions have the metadata of a crate while
++/// rustc is still compiling it. It takes the file `ready` from this directory.
++const EARLY_OUTPUT_DIR: &str = "EARLY_OUTPUT_DIR";
++
++#[cfg(bootstrap)]
++fn hand_on_metadata(_line: &str, _dir: &Path) {}
++
++/// Copy the metadata if `line` says that rustc has written it. Without the copy
++/// the executor takes the metadata when rustc ends, so a failure is no error.
++#[cfg(not(bootstrap))]
++fn hand_on_metadata(line: &str, dir: &Path) {
++    if let Some(metadata) = rustc::emitted_metadata(line) {
++        let copy = dir.join("copy");
++        let _ = std::fs::copy(metadata, &copy).and_then(|_| std::fs::rename(&copy, dir.join("ready")));
++    }
++}
++
+ /// The bootstrap build of the process wrapper is compiled by a bare `rustc`
+ /// with no dependencies, so it cannot parse rustc's JSON diagnostics. The
+ /// actions it wraps never ask for them.
+@@ -139,11 +157,13 @@ fn process_line(
+ fn main() -> Result<(), ProcessWrapperError> {
+     let opts = options().map_err(|e| ProcessWrapperError(e.to_string()))?;
+ 
++    let early_output_dir = std::env::var_os(EARLY_OUTPUT_DIR);
+     let mut command = Command::new(opts.executable);
+     command
+         .args(opts.child_arguments)
+         .env_clear()
+         .envs(opts.child_environment)
++        .env_remove(EARLY_OUTPUT_DIR)
+         .stdout(if let Some(stdout_file) = opts.stdout_file {
+             OpenOptions::new()
+                 .create(true)
+@@ -202,7 +222,12 @@ fn main() -> Result<(), ProcessWrapperError> {
+             &mut child_stderr,
+             stderr.as_mut(),
+             output_file.as_mut(),
+-            move |line| process_line(line, quit_on_rmeta, format, metadata_emitted),
++            move |line| {
++                if let Some(dir) = &early_output_dir {
++                    hand_on_metadata(&line, Path::new(dir));
++                }
++                process_line(line, quit_on_rmeta, format, metadata_emitted)
++            },
+         );
+         if me {
+             // If recv returns Ok(), a signal was sent in this channel so we should terminate the child process.
+@@ -392,4 +417,23 @@ mod test {
+         assert!(metadata_emitted);
+         Ok(())
+     }
++
++    #[test]
++    fn test_hand_on_metadata() {
++        let dir = std::env::temp_dir().join(format!("hand_on_metadata-{}", std::process::id()));
++        std::fs::create_dir_all(&dir).unwrap();
++        let metadata = dir.join("lib.rmeta");
++        std::fs::write(&metadata, "metadata").unwrap();
++        let line = |emit: &str| {
++            let mut message = HashMap::new();
++            message.insert("artifact".to_owned(), metadata.to_str().unwrap().to_owned().into());
++            message.insert("emit".to_owned(), emit.to_owned().into());
++            JsonValue::Object(message).stringify().unwrap()
++        };
++        hand_on_metadata(&line("link"), &dir);
++        assert!(!dir.join("ready").exists());
++        hand_on_metadata(&line("metadata"), &dir);
++        assert_eq!(std::fs::read(dir.join("ready")).unwrap(), b"metadata");
++        std::fs::remove_dir_all(&dir).unwrap();
++    }
+ }
+diff --git a/util/process_wrapper/rustc.rs b/util/process_wrapper/rustc.rs
+index 9d5fd47..804575a 100644
+--- a/util/process_wrapper/rustc.rs
++++ b/util/process_wrapper/rustc.rs
+@@ -94,6 +94,19 @@ pub(crate) fn stop_on_rmeta_completion(
+     })
+ }
+ 
++/// The path of the crate's metadata, if `line` is rustc's message that it is written.
++pub(crate) fn emitted_metadata(line: &str) -> Option<String> {
++    // Most lines are diagnostics, which are long.
++    if !line.contains("\"emit\"") {
++        return None;
++    }
++    let message: JsonValue = line.parse().ok()?;
++    if get_key(&message, "emit")? != "metadata" {
++        return None;
++    }
++    get_key(&message, "artifact")
++}
++
+ fn output_based_on_error_format(
+     line: String,
+     rendered: String,

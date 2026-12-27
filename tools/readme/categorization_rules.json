@@ -60,6 +60,7 @@
       "rules_lora",
       "rules_mdbook",
       "rules_meson",
+      "rules_rust",
       "rules_ssh_tui",
       "rules_uv"
     ],
