@@ -67,7 +67,13 @@ env:
   # same ref, so a query change shifts both sides equally and never registers as
   # a regression. That is the argument for a dedicated PR, not against needing
   # one: this is the only place a gate change is ever visible.
-  GATE_REF: b44fd901908e05cccd50d71fb6b5d43681ddb3d4
+  #
+  # 3482f0d (gate PR #12) touches crates/**, but came with rules_rust
+  # 0.76.2.tbzl.1, the first version with patches: the old gate cannot read it at
+  # all. Measured on registry main c68307a, the old and the new gate write the
+  # same RDF byte for byte, and no query, declaration or vendored file changed,
+  # so no count can move.
+  GATE_REF: 3482f0dc5147899afa56396bd320cbd70b1450c4
 
 jobs:
   ratchet:
