@@ -103,6 +103,17 @@ with an anonymous consumer after the registry change is live.
 
 Use this registry for tomato-bazel public modules and Fastverk modules.
 
+## Patched versions of upstream modules
+
+A version with `.tbzl.N` at the end is an upstream release with the patches in
+`modules/<name>/<version>/patches` on top. `source.json` names the upstream
+archive, and nothing is copied. Bazel sorts `0.76.2.tbzl.1` after `0.76.2` and
+before `0.76.3`.
+
+| Module | Patch | What it does |
+|---|---|---|
+| `rules_rust` 0.76.2.tbzl.1 | `one_rustc.patch` | With pipelined compilation, an executor that knows `early-output-of` can take a crate's metadata from the full compile while it runs, and leave out the second `rustc`. Bazel ignores it and builds as with 0.76.2. |
+
 ## Module-table maintenance
 
 Regenerate README from local metadata with:

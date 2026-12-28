@@ -1,0 +1,16 @@
+{
+  "homepage": "https://github.com/bazelbuild/rules_rust",
+  "maintainers": [
+    {
+      "name": "Matt Marshall",
+      "github": "mattmarshall"
+    }
+  ],
+  "repository": [
+    "github:bazelbuild/rules_rust"
+  ],
+  "versions": [
+    "0.76.2.tbzl.1"
+  ],
+  "yanked_versions": {}
+}

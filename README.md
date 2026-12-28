@@ -68,6 +68,7 @@ rules in tools/readme/categorization_rules.json.
 | [`rules_lora`](https://github.com/tomato-bazel/rules_lora) | 0.1.6 | `tomato-bazel/rules_lora` |
 | [`rules_mdbook`](https://github.com/tomato-bazel/rules_mdbook) | 0.3.1 | `tomato-bazel/rules_mdbook` |
 | [`rules_meson`](https://github.com/tomato-bazel/rules_meson) | 0.0.2 | `tomato-bazel/rules_meson` |
+| [`rules_rust`](https://github.com/bazelbuild/rules_rust) | 0.76.2.tbzl.1 | `bazelbuild/rules_rust` |
 | [`rules_ssh_tui`](https://github.com/tomato-bazel/rules_ssh_tui) | 0.0.5 | `tomato-bazel/rules_ssh_tui` |
 | [`rules_uv`](https://github.com/tomato-bazel/rules_uv) | 0.7.4 | `tomato-bazel/rules_uv` |
 
@@ -218,6 +219,17 @@ with an anonymous consumer after the registry change is live.
 ## When to use this registry
 
 Use this registry for tomato-bazel public modules and Fastverk modules.
+
+## Patched versions of upstream modules
+
+A version with `.tbzl.N` at the end is an upstream release with the patches in
+`modules/<name>/<version>/patches` on top. `source.json` names the upstream
+archive, and nothing is copied. Bazel sorts `0.76.2.tbzl.1` after `0.76.2` and
+before `0.76.3`.
+
+| Module | Patch | What it does |
+|---|---|---|
+| `rules_rust` 0.76.2.tbzl.1 | `one_rustc.patch` | With pipelined compilation, an executor that knows `early-output-of` can take a crate's metadata from the full compile while it runs, and leave out the second `rustc`. Bazel ignores it and builds as with 0.76.2. |
 
 ## Module-table maintenance
 
