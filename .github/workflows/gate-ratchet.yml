@@ -68,12 +68,11 @@ env:
   # a regression. That is the argument for a dedicated PR, not against needing
   # one: this is the only place a gate change is ever visible.
   #
-  # 3482f0d (gate PR #12) touches crates/**, but came with rules_rust
-  # 0.76.2.tbzl.1, the first version with patches: the old gate cannot read it at
-  # all. Measured on registry main c68307a, the old and the new gate write the
-  # same RDF byte for byte, and no query, declaration or vendored file changed,
-  # so no count can move.
-  GATE_REF: 3482f0dc5147899afa56396bd320cbd70b1450c4
+  # 330e2d2 (gate PR #13, on top of #12) touches crates/** and gates/**, but came
+  # with rules_rust 0.76.2.tbzl.1, the first version with patches: the old gate
+  # cannot read it, and would judge upstream's MODULE.bazel as ours. Measured on
+  # registry main c68307a, old gate vs new: every count is unchanged.
+  GATE_REF: 330e2d21ce35a79d0971f61ac001d47b92aeec3f
 
 jobs:
   ratchet:
