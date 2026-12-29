@@ -35,7 +35,7 @@ def repo_from_metadata(data: dict, module_name: str) -> tuple[str, str]:
 
       * `"github:owner/name"` — the BCR convention, and what most entries use.
       * a full `https://…` URL — what a module hosted somewhere other than
-        GitHub carries (rules_aion lives on gitlab.savvifi.com).
+        GitHub carries (some modules live on GitLab).
 
     Previously only the first form was understood and everything else fell back
     to `fastverk/<module>` rendered under `https://github.com/…`, i.e. a link to
