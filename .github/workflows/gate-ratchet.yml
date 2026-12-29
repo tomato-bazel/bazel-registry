@@ -137,6 +137,12 @@ jobs:
             echo "Gate: \`${GATE_REF}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Part of this job, not a job of its own, so that it is required without a
+      # change to branch protection. It runs before the projection because it
+      # takes seconds and that takes minutes.
+      - name: Test the archive check
+        run: python3 tools/admission/check_test.py
+
       # Two registry trees: what this PR proposes, and what main has today.
       # `git worktree` rather than a second clone so both come from the same
       # object store and the base is exactly the PR's merge base.
@@ -149,6 +155,16 @@ jobs:
           git worktree add /tmp/reg/base "${{ github.event.pull_request.base.sha }}"
           echo "head modules: $(ls /tmp/reg/head/modules | wc -l)"
           echo "base modules: $(ls /tmp/reg/base/modules | wc -l)"
+
+      # The gates read what the registry says about a version. This checks that
+      # it is true: the archive is there, has the recorded hash and holds the
+      # MODULE.bazel we publish, and no version already published has changed.
+      # See tools/admission/check.py.
+      - name: Check the archives of new versions
+        if: steps.scope.outputs.relevant == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/admission/check.py --base /tmp/reg/base --head /tmp/reg/head --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Check out the gate
         if: steps.scope.outputs.relevant == 'true'

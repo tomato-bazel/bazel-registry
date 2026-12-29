@@ -14,7 +14,12 @@ name: dep-ratchet
 on:
   schedule:
     - cron: "0 6 * * 1"      # weekly, Monday 06:00 UTC
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      open_prs:
+        description: Open the pull requests. Off, the run only lists what is behind.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -53,36 +58,70 @@ jobs:
           : > orgmap.txt
           for org in tomato-bazel fastverk; do
             key="TOK_${org//-/_}"; tok="${!key}"
-            GH_TOKEN="$tok" gh repo list "$org" --limit 400 --json name --jq '.[].name' | while read -r r; do
+            GH_TOKEN="$tok" gh repo list "$org" --limit 400 --no-archived --json name --jq '.[].name' | while read -r r; do
               [ -d "$r" ] && continue
-              git clone --depth 1 "https://x-access-token:${tok}@github.com/$org/$r" "$r" 2>/dev/null \
-                && echo "$r $org" >> orgmap.txt || true
+              if git clone -q --depth 1 "https://x-access-token:${tok}@github.com/$org/$r" "$r" 2>/dev/null; then
+                echo "$r $org" >> orgmap.txt
+              else
+                echo "::warning title=$org/$r::could not clone, so it is not audited"
+              fi
             done
           done
 
+      # rels looks for the registry next to its own binary unless it is told
+      # where it is, and it is not there in this layout. A failure here has to
+      # fail the run: this step used to end in `|| true`, and the workflow
+      # reported success for months without ever auditing anything.
       - name: Audit + apply forward-only bumps
         run: |
-          BOM="$PWD/rules_tomato/bom/versions.json"
-          REL=bazel-registry/tools/rels/target/release/rels
-          "$REL" deps --bom "$BOM" || true          # audit (the gate signal)
-          "$REL" deps --bom "$BOM" --write --no-test || true
+          bazel-registry/tools/rels/target/release/rels \
+            --registry-root "$PWD/bazel-registry" --workspaces-root "$PWD" \
+            deps --bom "$PWD/rules_tomato/bom/versions.json" --write --no-test
 
-      - name: Open a bump PR per behind repo (in its own org)
+      - name: List the bumps
+        run: |
+          {
+            echo '## Behind the BOM'
+            echo
+            while read -r r org; do
+              git -C "$r" diff --quiet -- MODULE.bazel && continue
+              echo "### $org/$r"
+              echo '```diff'
+              git -C "$r" diff -U0 -- MODULE.bazel | grep '^[-+][^-+]'
+              echo '```'
+            done < orgmap.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # One branch per repository, so a pull request that is still open is
+      # updated next week instead of getting a second one beside it.
+      - name: Open or update a bump PR per behind repo (in its own org)
+        if: github.event_name == 'schedule' || inputs.open_prs
         env:
           TOK_tomato_bazel: ${{ steps.tok_tomato.outputs.token }}
           TOK_fastverk: ${{ steps.tok_fastverk.outputs.token }}
         run: |
-          BR="ratchet/bom-$(date +%Y%m%d)"
+          BR=ratchet/bom
+          failed=0
           while read -r r org; do
             [ "$r" = rules_tomato ] && continue
             git -C "$r" diff --quiet -- MODULE.bazel && continue
             key="TOK_${org//-/_}"; tok="${!key}"
             git -C "$r" config user.name  "tomato-bazel[bot]"
             git -C "$r" config user.email "tomato-bazel[bot]@users.noreply.github.com"
-            git -C "$r" checkout -b "$BR"
+            git -C "$r" checkout -q -b "$BR"
             git -C "$r" commit -q -am "deps: ratchet MODULE.bazel pins up to the rules_tomato BOM"
-            git -C "$r" push -q "https://x-access-token:${tok}@github.com/$org/$r" "$BR" || continue
-            GH_TOKEN="$tok" gh pr create --repo "$org/$r" --head "$BR" \
+            if ! git -C "$r" push -q --force "https://x-access-token:${tok}@github.com/$org/$r" "$BR"; then
+              echo "::error title=$org/$r::could not push $BR"
+              failed=1
+              continue
+            fi
+            open=$(GH_TOKEN="$tok" gh pr list --repo "$org/$r" --head "$BR" --state open --json number --jq length)
+            [ "$open" = 0 ] || continue
+            if ! GH_TOKEN="$tok" gh pr create --repo "$org/$r" --head "$BR" \
               --title "deps: ratchet to the rules_tomato BOM" \
-              --body "Automated forward-only bump to the canonical BOM (rules_tomato//bom/versions.json). Merges only after this repo's CI is green." || true
+              --body "Automated forward-only bump to the canonical BOM (rules_tomato//bom/versions.json). Merges only after this repo's CI is green."; then
+              echo "::error title=$org/$r::could not open the pull request"
+              failed=1
+            fi
           done < orgmap.txt
+          exit "$failed"

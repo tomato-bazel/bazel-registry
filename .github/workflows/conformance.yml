@@ -3,9 +3,11 @@
 # validates it against the SHACL convention contract
 # (rules_tomato//conventions/conventions.shacl.ttl).
 #
-# Runs ADVISORY for now (reports violations to the job summary, does not fail) —
-# most modules still lack docs/examples/CHANGELOG. Flip `continue-on-error` off
-# (and/or tighten the shape) once conventions are backfilled to make it a hard gate.
+# A violation (README, LICENSE, CHANGELOG) fails the run unless
+# tools/graph/conformance-baseline.txt lists it. Warnings (docs, examples) are
+# only listed. To enforce one of those, make it a sh:Violation in the contract
+# and put the modules that still lack it in the baseline.
+#
 # (The bazel-native equivalent is rules_jena's SHACL validator over the same
 # ecosystem.ttl; pyshacl keeps the CI lightweight.)
 #
@@ -58,16 +60,11 @@ jobs:
           done
 
       - name: Project to RDF + validate
-        # --allow-warnings: the docs/examples tier is sh:Warning (won't fail); only the
-        # enforced tier (README/LICENSE/CHANGELOG, sh:Violation) can fail the gate.
-        # `continue-on-error` keeps it ADVISORY while fastverk-side rules are still being
-        # backfilled — drop it to make the enforced tier a hard, cross-org gate.
-        continue-on-error: true
         run: |
           mkdir -p _out
           python3 tools/graph/graph.py --repos-root _repos --out _out --title constellation
-          echo '## SHACL conformance' >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          pyshacl -s _repos/rules_tomato/conventions/conventions.shacl.ttl --allow-warnings -f human _out/ecosystem.ttl \
-            | tee -a "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/graph/conformance.py \
+            --data _out/ecosystem.ttl \
+            --shapes _repos/rules_tomato/conventions/conventions.shacl.ttl \
+            --baseline tools/graph/conformance-baseline.txt \
+            --summary "$GITHUB_STEP_SUMMARY"
