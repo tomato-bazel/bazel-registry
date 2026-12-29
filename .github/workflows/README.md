@@ -1,22 +1,5 @@
 # constellation automation — the fastverk App control plane
 
-> ### Status (2026-07-26): the three cron workflows below are not running.
->
-> Every scheduled run of `ratchet.yml`, `report.yml` and `conformance.yml` since
-> at least 2026-07-06 has failed at step 2, *Mint App token — tomato-bazel*, with
-> `[@octokit/auth-app] appId option is required`, and every later step skipped.
-> `FASTVERK_APP_ID` and `FASTVERK_APP_PRIVATE_KEY` do not exist as repo secrets
-> or as org secrets — both endpoints return an empty list. The App installed on
-> `tomato-bazel` is `fastverk-ci-bot` (installation `143784054`), so **step 2 of
-> "Installing the fastverk App" below was never completed.**
->
-> Consequences worth stating plainly, because each has been read as something
-> else: no bump PR has ever been opened, which is the entire reason C1 sits at
-> 28 rather than the dependency ratchet having driven it down; the Pages
-> dashboard is stale; and `conformance.yml`'s `continue-on-error` is moot,
-> because the job has never reached the step it guards. Only `gate-ratchet.yml`
-> works, and it works precisely because it needs no credentials.
-
 These workflows let the **fastverk GitHub App** reproduce, on a schedule, the
 consistency work that was first done by hand — via **encapsulated commands +
 config**, nothing bespoke. They span **both orgs** — `tomato-bazel` (the Bazel
@@ -28,9 +11,9 @@ are all cross-org.
 |---|---|---|---|
 | Dependency drift → bumps | `rels deps [--write]` (`tools/rels`) | `rules_tomato//bom/versions.json` | `ratchet.yml` |
 | Consolidated graph + report (visuals) | `tools/graph/graph.py` | both orgs' repos | `report.yml` |
-| Convention conformance | SHACL (`pyshacl`; rules_jena in-Bazel) | `rules_tomato//conventions/*.shacl.ttl` | `conformance.yml` |
+| Convention conformance | `tools/graph/conformance.py` (SHACL; rules_jena in-Bazel) | `rules_tomato//conventions/*.shacl.ttl` + `tools/graph/conformance-baseline.txt` | `conformance.yml` |
 | Publish a module | `rels release` | `modules/*/source.json` | *(manual / release)* |
-| **Registry admission (PR-time)** | **`gate-ratchet`** (`tomato-bazel/gate`) | the pinned `GATE_REF` + `//gates/*.rq` | **`gate-ratchet.yml`** |
+| **Registry admission (PR-time)** | **`tools/admission/check.py`**, then **`gate-ratchet`** (`tomato-bazel/gate`) | the pinned `GATE_REF` + `//gates/*.rq` | **`gate-ratchet.yml`** |
 
 ## What each does
 - **`gate-ratchet.yml`** — on every `pull_request`, and **the only workflow here
@@ -52,29 +35,28 @@ are all cross-org.
   `modules/**` nor `bazel_registry.json` reports green in ~7s rather than
   ~12m50s. Measured, both numbers.
 
-  Needs **no credentials**, because both repos are public. That is why it works
-  while the three cron workflows below do not.
+  First it runs `tools/admission/check.py`, because the graph only sees what the
+  registry *says* about a version. For each version the PR adds, the archive has
+  to download, have the recorded integrity and contain the `MODULE.bazel` that is
+  published here. A version that is already published can't be changed or removed;
+  yank it instead. If the released commit has a check named `rules gate`, it has
+  to have passed; other failing checks are only listed. An audit of every version
+  is `python3 tools/admission/check.py --all --head .` (about 30 s).
+
+  Needs **no secrets**, because both repos are public.
 - **`ratchet.yml`** — weekly (or on demand): audits every repo's `MODULE.bazel`
   across both orgs against the BOM and opens a forward-only **bump PR** per
-  behind-drift repo, in that repo's own org. Merges only after each repo's CI is
+  behind-drift repo, in that repo's own org, from the branch `ratchet/bom`. The
+  branch is overwritten each week, so don't add commits to it. Run by hand it only
+  lists what is behind, unless `open_prs` is set. Merges only after each repo's CI is
   green. (The same `rels deps` audit can be a required PR check so drift can't land.)
 - **`report.yml`** — weekly: regenerates the dependency-graph SVG + drift/convention
   report for the whole constellation and publishes it to **GitHub Pages** (the
   health dashboard).
 - **`conformance.yml`** — weekly: projects the constellation to RDF and validates it
-  against the SHACL convention contract. Carries `continue-on-error: true`.
-
-  Its comment says to flip that off "once conventions are backfilled". Do not,
-  yet, and not for that reason. The flag is currently **unreachable** — see the
-  status note above — so flipping it changes nothing observable. And when the
-  credentials do exist, a global boolean over ~90 repos in two orgs is the wrong
-  instrument: this repo would go red for a missing `CHANGELOG.md` in a `fastverk`
-  service it cannot fix, which is how a gate gets trained into background noise.
-  The pattern that works is already in-tree — `ENFORCED_ON_REGISTRY` in gate's
-  `//gates`, promoting one invariant at a time the moment its count hits zero,
-  with a ratchet holding the line meanwhile. Apply that shape to SHACL: fail on
-  an *increase* against a committed baseline, then drop `continue-on-error` per
-  tier as each reaches zero.
+  against the SHACL convention contract. A violation fails the run unless
+  `tools/graph/conformance-baseline.txt` lists it, the same shape as the gates: the
+  known ones don't turn the run red every week, and a new one does.
 
 ## Required checks (branch protection)
 
