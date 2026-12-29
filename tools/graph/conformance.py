@@ -24,7 +24,11 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 
 def findings(data, shapes):
     """{(severity, "module what")} for every SHACL result."""
-    _, report, _ = validate(Graph().parse(data), shacl_graph=Graph().parse(shapes), allow_warnings=True)
+    data, shapes = Graph().parse(data), Graph().parse(shapes)
+    targets = {node for target in shapes.objects(None, SH.targetClass) for node in data.subjects(RDF.type, target)}
+    if not targets:
+        sys.exit("nothing in the graph is of a class the contract is about, so there is nothing to check")
+    _, report, _ = validate(data, shacl_graph=shapes, allow_warnings=True)
     out = set()
     for result in report.subjects(RDF.type, SH.ValidationResult):
         module = str(report.value(result, SH.focusNode)).rsplit("#", 1)[-1]
