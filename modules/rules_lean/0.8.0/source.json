@@ -1,0 +1,5 @@
+{
+  "integrity": "sha256-oOILIsv4He9G48TMSE+yIxufpTOPyyth2SX4QBemyHI=",
+  "strip_prefix": "rules_lean-0.8.0",
+  "url": "https://github.com/tomato-bazel/rules_lean/releases/download/v0.8.0/rules_lean-v0.8.0.tar.gz"
+}
