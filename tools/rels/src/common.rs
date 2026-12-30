@@ -170,7 +170,7 @@ pub struct ModuleMetadata {
 /// BOTH contact fields are optional, and both have to be, for different reasons.
 ///
 /// `github` was required, and `modules/rules_aion/metadata.json` legitimately
-/// has none — that module is GitLab-hosted (`gitlab.savvifi.com/aion/rules`), so
+/// has none — that module is GitLab-hosted (`gitlab.example.com/aion/rules`), so
 /// a GitHub handle is semantically wrong for it rather than merely missing. Because
 /// `ModuleMetadata::read` propagates a parse error and `RegistryModule::load_all`
 /// forwards it with `?`, that ONE file took out every subcommand that enumerates
@@ -397,15 +397,15 @@ mod tests {
 "#;
 
     const EMAIL_SHAPE: &str = r#"{
-  "homepage": "https://gitlab.savvifi.com/aion/rules",
+  "homepage": "https://gitlab.example.com/aion/rules",
   "maintainers": [
     {
       "name": "Matt Marshall",
-      "email": "mmarshall@savvifi.com"
+      "email": "maintainer@example.com"
     }
   ],
   "repository": [
-    "https://gitlab.savvifi.com/aion/rules"
+    "https://gitlab.example.com/aion/rules"
   ],
   "versions": [
     "0.6.0"
@@ -437,6 +437,6 @@ mod tests {
         let out = round_trip(EMAIL_SHAPE);
         assert!(!out.contains("null"), "absent field was serialized as null:\n{out}");
         assert!(!out.contains("\"github\""), "github key leaked into a GitLab entry");
-        assert!(out.contains("mmarshall@savvifi.com"), "email was dropped");
+        assert!(out.contains("maintainer@example.com"), "email was dropped");
     }
 }
