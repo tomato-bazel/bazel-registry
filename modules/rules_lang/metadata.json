@@ -27,7 +27,8 @@
     "0.8.0",
     "0.8.1",
     "0.9.0",
-    "0.10.0"
+    "0.10.0",
+    "0.11.0"
   ],
   "yanked_versions": {
     "0.4.2": "broken: rules/c/rules.bzl cmd string is .format()ed and 0.4.2's bare {HOME:-} is parsed as a format field -> 'Error in format: Missing argument HOME:-'; consumer packages fail to load. Use 0.4.3."
