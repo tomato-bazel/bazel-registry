@@ -1,0 +1,67 @@
+module(
+    name = "rules_lean",
+    version = "0.9.0",
+    compatibility_level = 1,
+)
+
+bazel_dep(name = "platforms", version = "1.0.0")
+
+# bazel_skylib is loaded at file scope by lean/BUILD.bazel and
+# lean/private/BUILD.bazel (`bzl_library` for stardoc), so it has to be
+# resolvable when consumers load `@rules_lean//lean`. Can't be dev-only.
+bazel_dep(name = "bazel_skylib", version = "1.8.2")
+
+# Dev-only: only loaded by docs/BUILD.bazel, which consumers never analyze.
+bazel_dep(name = "rules_shell", version = "0.6.1", dev_dependency = True)
+bazel_dep(name = "rules_readme", version = "0.0.5", dev_dependency = True)
+
+# Dev-only end-to-end smoke: materializes a Batteries-only Lake workspace,
+# source-builds the oleans (no mathlib Reservoir cache), and runs a
+# lean_test against `@lake_deps_smoke//:batteries`. Exercised by
+# `bazel test //examples/...` and the lake_integration CI job. The
+# `lake_workspace` rule itself is consumer-facing — this block only
+# stages the integration test for this repo's own CI.
+lake = use_extension("//lean:lake.bzl", "lake", dev_dependency = True)
+lake.workspace(
+    name = "lake_deps_smoke",
+    allow_source_build = True,
+    lake_manifest = "//examples/batteries_smoke:lake-manifest.json",
+    lakefile = "//examples/batteries_smoke:lakefile.lean",
+    lean_toolchain = "//examples/batteries_smoke:lean-toolchain",
+)
+
+# Dev-only: the same Batteries workspace, with Batteries compiled by Bazel
+# actions (one per source file) and not by `lake build` at fetch time.
+lake.workspace(
+    name = "lake_deps_actions",
+    action_packages = ["batteries"],
+    lake_manifest = "//examples/batteries_smoke:lake-manifest.json",
+    lakefile = "//examples/batteries_smoke:lakefile.lean",
+    lean_toolchain = "//examples/batteries_smoke:lean-toolchain",
+)
+
+# Dev-only: Lean 4.37.0 with no packages, for //examples/module_system. It is
+# registered second, so every other target keeps the 4.29.1 toolchain above;
+# the module_system CI job puts this one first with --extra_toolchains.
+lake.workspace(
+    name = "lake_deps_modules",
+    lake_manifest = "//examples/module_system:lake-manifest.json",
+    lakefile = "//examples/module_system:lakefile.lean",
+    lean_toolchain = "//examples/module_system:lean-toolchain",
+)
+use_repo(lake, "lake_deps_actions", "lake_deps_modules", "lake_deps_smoke")
+
+register_toolchains(
+    "@lake_deps_smoke//:lean_toolchain_def",
+    "@lake_deps_modules//:lean_toolchain_def",
+    dev_dependency = True,
+)
+
+# The import table behind `module_imports` in //examples/per_module: its
+# library compiles one file per action.
+lean_imports = use_extension("//lean:imports.bzl", "lean_imports", dev_dependency = True)
+lean_imports.table(
+    name = "lean_imports_examples",
+    packages = ["//examples/per_module:BUILD.bazel"],
+)
+use_repo(lean_imports, "lean_imports_examples")
