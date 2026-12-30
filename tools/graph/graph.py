@@ -18,6 +18,8 @@ import argparse, os, glob, re, collections
 
 DEP = re.compile(r'bazel_dep\(\s*name\s*=\s*"([^"]+)"(?:\s*,\s*version\s*=\s*"([^"]+)")?')
 MOD = re.compile(r'module\(\s*name\s*=\s*"([^"]+)"\s*,\s*version\s*=\s*"([^"]+)"')
+# The names of rule sets. tbzl_rules_* are those published in the Bazel Central Registry.
+RULES = ("rules_", "tbzl_rules_")
 CONV = ["README", "LICENSE", "CHANGELOG", "docs/", "examples/", "tests/", ".bazelrc", "defs.bzl"]
 
 
@@ -87,7 +89,7 @@ def write_ttl(data, out):
     t = ['@prefix fv: <https://tomato-bazel.dev/ns#> .', '']
     for mod, info in data.items():
         s = f'fv:{mod.replace("-", "_")}'
-        cls = "fv:Module, fv:RulesModule" if mod.startswith("rules_") else "fv:Module"
+        cls = "fv:Module, fv:RulesModule" if mod.startswith(RULES) else "fv:Module"
         t.append(f'{s} a {cls} ; fv:version "{info["version"]}" ;')
         for k in CONV:
             t.append(f'    fv:has_{k.strip("/.").replace(".", "")} {str(info["conv"][k]).lower()} ;')
