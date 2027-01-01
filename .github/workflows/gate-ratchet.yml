@@ -143,6 +143,9 @@ jobs:
       - name: Test the archive check
         run: python3 tools/admission/check_test.py
 
+      - name: Test the count of hand-written code
+        run: python3 tools/graph/handwritten_test.py
+
       # Two registry trees: what this PR proposes, and what main has today.
       # `git worktree` rather than a second clone so both come from the same
       # object store and the base is exactly the PR's merge base.

@@ -12,6 +12,7 @@ are all cross-org.
 | Dependency drift → bumps | `rels deps [--write]` (`tools/rels`) | `rules_tomato//bom/versions.json` | `ratchet.yml` |
 | Consolidated graph + report (visuals) | `tools/graph/graph.py` | both orgs' repos | `report.yml` |
 | Convention conformance | `tools/graph/conformance.py` (SHACL; rules_jena in-Bazel) | `rules_tomato//conventions/*.shacl.ttl` + `tools/graph/conformance-baseline.txt` | `conformance.yml` |
+| Reuse in the rule sets | `tools/graph/handwritten.py` (fails when a pull request adds hand-written code for a job with a shared part) | `SHARED` in the script | `rules-ci.yml` in `setup-tbzl`, and `report.yml` |
 | Publish a module | `rels release` | `modules/*/source.json` | *(manual / release)* |
 | **Registry admission (PR-time)** | **`tools/admission/check.py`**, then **`gate-ratchet`** (`tomato-bazel/gate`) | the pinned `GATE_REF` + `//gates/*.rq` | **`gate-ratchet.yml`** |
 
@@ -53,6 +54,10 @@ are all cross-org.
 - **`report.yml`** — weekly: regenerates the dependency-graph SVG + drift/convention
   report for the whole constellation and publishes it to **GitHub Pages** (the
   health dashboard).
+  Its last section counts the downloads, platform checks, runfiles lookups,
+  contract tests and launcher scripts that each rule set writes by hand.
+  `setup-tbzl`'s `rules-ci.yml` runs the same script for each pull request in a
+  rules repository and compares it with the commit before.
 - **`conformance.yml`** — weekly: projects the constellation to RDF and validates it
   against the SHACL convention contract. A violation fails the run unless
   `tools/graph/conformance-baseline.txt` lists it, the same shape as the gates: the

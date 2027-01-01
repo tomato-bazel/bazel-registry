@@ -61,6 +61,7 @@ jobs:
         run: |
           mkdir -p _site
           python3 tools/graph/graph.py --repos-root _repos --out _site --title "fastverk + tomato-bazel"
+          { echo; echo '## Written by hand'; echo; python3 tools/graph/handwritten.py --repos-root _repos; } >> _site/report.md
           dot -Tsvg _site/graph.dot -o _site/graph.svg
           {
             echo '<!doctype html><meta charset=utf-8><title>constellation health</title>'
