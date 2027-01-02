@@ -13,5 +13,7 @@
     "0.0.1",
     "0.0.2"
   ],
-  "yanked_versions": {}
+  "yanked_versions": {
+    "0.0.2": "Its MODULE.bazel declares version 0.0.1, so Bazel refuses it"
+  }
 }
