@@ -14,9 +14,5 @@
     "0.0.2",
     "0.0.3"
   ],
-  "yanked_versions": {
-    "0.0.1": "The tag was moved after this version was published, so the archive no longer has the recorded checksum and can't be downloaded",
-    "0.0.2": "The tag was moved after this version was published, so the archive no longer has the recorded checksum and can't be downloaded",
-    "0.0.3": "The tag was moved after this version was published, so the archive no longer has the recorded checksum and can't be downloaded"
-  }
+  "yanked_versions": {}
 }
